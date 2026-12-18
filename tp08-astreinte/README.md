@@ -13,7 +13,25 @@ Travail en **binômes au sein de l'équipe** : un « injecteur » et une personn
 5. Chaque binôme rédige un **post-mortem** de 5 lignes dans `docs/04-postmortem.md` du dépôt d'équipe (modèle fourni et rappelé ci-dessous).
 6. À 17:00, débrief : les scénarios sont révélés un par un, avec la leçon de chacun.
 
-**Prérequis** : les TP6 et TP7 sont déployés, et l'abonnement SNS est confirmé.
+## Avant de commencer (5 min, chacun dans son compte)
+
+1. Les TP6 et TP7 sont déployés, et l'abonnement SNS est confirmé.
+2. Ton adresse IP est à jour, sinon le SSH vers tes instances échouera :
+
+   ```bash
+   ./setup.sh --ip && source ~/.coda-env
+   cd tp06-haute-dispo && terraform apply
+   ```
+
+3. **La vue du client** tourne dans un terminal dédié, que tu gardes visible pendant tout l'exercice. Elle affiche chaque seconde le code HTTP renvoyé par CodaShop : `200` quand tout va bien, `502`, `503` ou `504` en cas d'erreur, `000` si le site ne répond plus du tout.
+
+   ```bash
+   cd tp06-haute-dispo
+   URL=$(terraform output -raw alb_url)
+   while true; do echo "$(date +%T) $(curl -s -o /dev/null -w '%{http_code}' --max-time 2 $URL)"; sleep 1; done
+   ```
+
+   La boucle du TP6 (`terraform output -raw watch_command | bash`) reste utile dans un autre terminal : elle montre quelle instance répond, mais elle n'affiche rien en cas d'erreur.
 
 ## Les scénarios
 
@@ -21,10 +39,20 @@ Travail en **binômes au sein de l'équipe** : un « injecteur » et une personn
 
 ## Pendant l'incident : la posture d'astreinte
 
-- D'abord le **symptôme** (que voit le client ?), ensuite la cause.
+- D'abord le **symptôme** (que voit le client ? regarde ta boucle « vue du client »), ensuite la cause.
 - Regarder dans l'ordre : alarmes, dashboard, cibles de l'ALB, activité de l'ASG, CloudTrail (« qui a fait quoi ? »), puis les instances.
 - Rétablir avant de comprendre finement : `terraform plan` révèle souvent le drift, `terraform apply` le corrige.
 - Noter ce qu'on fait et à quelle heure : c'est la matière du post-mortem.
+
+### Et si le système se répare tout seul ?
+
+Certaines pannes sont absorbées par la plateforme. Ton travail change alors de nature : il ne s'agit plus de réparer, mais de le **constater et de l'expliquer**.
+
+1. Énonce le symptôme et l'impact client : y a-t-il eu des erreurs dans la vue du client ? Combien de serveurs sains ?
+2. Vérifie que la réparation est en cours : **EC2 > Auto Scaling Groups > Activité**.
+3. Décide de ne pas intervenir, et dis-le à voix haute. Agir pendant que le système converge aggrave souvent les choses.
+4. Cherche la cause : CloudTrail (« qui a fait quoi ? »), puis les métriques.
+5. Prononce la fin de l'incident sur des critères : nombre nominal de serveurs sains, mail « OK » reçu, `terraform plan` qui répond « No changes ».
 
 ## Modèle de post-mortem (sans reproche)
 

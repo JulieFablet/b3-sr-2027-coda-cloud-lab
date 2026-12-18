@@ -4,16 +4,18 @@
     {
       "Sid": "A_COMPLETER_LectureEC2",
       "Effect": "Allow",
-      "Action": ["???"],
+      "Action": ["ec2:Describe*"],
       "Resource": "*"
     },
     {
-      "Sid": "A_COMPLETER_RebootSeulementCodaShop",
+      "Sid": "RebootSeulementCodaShop",
       "Effect": "Allow",
-      "Action": ["???"],
+      "Action": ["ec2:RebootInstances"],
       "Resource": "arn:aws:ec2:*:*:instance/*",
       "Condition": {
-        "StringEquals": { "???": "codashop" }
+        "StringEquals": {
+          "ec2:ResourceTag/Project": "codashop"
+        }
       }
     }
   ]
